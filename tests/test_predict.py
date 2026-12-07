@@ -1,4 +1,5 @@
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import pytest
@@ -31,16 +32,19 @@ def test_spam_rejects_empty_input():
 
 
 def test_artifact_loader_caches_loaded_objects():
-    artifact_path = Path("test-artifact.joblib")
     loaded_object = object()
     load_artifact.cache_clear()
 
     try:
-        with patch("src.predict.joblib.load", return_value=loaded_object) as loader:
-            first = load_artifact(artifact_path)
-            second = load_artifact(artifact_path)
+        with TemporaryDirectory() as directory:
+            artifact_path = Path(directory) / "test-artifact.joblib"
+            artifact_path.touch()
 
-        assert first is second
-        loader.assert_called_once_with(artifact_path)
+            with patch("src.predict.joblib.load", return_value=loaded_object) as loader:
+                first = load_artifact(artifact_path)
+                second = load_artifact(artifact_path)
+
+            assert first is second
+            loader.assert_called_once_with(artifact_path)
     finally:
         load_artifact.cache_clear()
