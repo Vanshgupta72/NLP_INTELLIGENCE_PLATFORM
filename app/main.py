@@ -1,4 +1,4 @@
-﻿from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from src.predict import predict_sentiment, predict_spam
 
@@ -26,7 +26,10 @@ def sentiment_prediction(request: PredictionRequest):
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except FileNotFoundError as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=500,
+            detail="Required model artifacts are unavailable.",
+        ) from exc
 
 
 @app.post("/predict/spam")
@@ -37,4 +40,7 @@ def spam_prediction(request: PredictionRequest):
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except FileNotFoundError as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=500,
+            detail="Required model artifacts are unavailable.",
+        ) from exc
