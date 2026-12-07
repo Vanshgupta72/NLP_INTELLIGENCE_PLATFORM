@@ -1,4 +1,7 @@
-﻿from fastapi.testclient import TestClient
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+
 from app.main import app
 
 client = TestClient(app)
@@ -31,3 +34,15 @@ def test_spam_endpoint():
 def test_empty_text_is_rejected():
     response = client.post("/predict/sentiment", json={"text": ""})
     assert response.status_code == 422
+
+
+def test_missing_model_does_not_expose_server_path():
+    with patch("app.main.predict_sentiment", side_effect=FileNotFoundError("/private/server/path/model.joblib")):
+        response = client.post(
+            "/predict/sentiment",
+            json={"text": "A valid review"},
+        )
+
+    assert response.status_code == 500
+    assert response.json()["detail"] == "Required model artifacts are unavailable."
+    assert "/private/server/path" not in response.text
