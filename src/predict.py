@@ -1,3 +1,4 @@
+from functools import lru_cache
 from pathlib import Path
 
 import joblib
@@ -14,8 +15,9 @@ SPAM_MODEL_PATH = PROJECT_ROOT / "models" / "spam" / "spam_final_model.joblib"
 SPAM_VECTORIZER_PATH = PROJECT_ROOT / "models" / "spam" / "spam_tfidf_vectorizer.joblib"
 
 
+@lru_cache(maxsize=8)
 def load_artifact(path: Path):
-    """Saved Joblib model/vectorizer load karna."""
+    """Trusted saved Joblib model/vectorizer ko memory mein cache karna."""
     if not path.exists():
         raise FileNotFoundError(f"Required model artifact not found: {path}")
     return joblib.load(path)
