@@ -36,6 +36,28 @@ def test_empty_text_is_rejected():
     assert response.status_code == 422
 
 
+def test_whitespace_only_text_is_rejected():
+    response = client.post("/predict/spam", json={"text": "   \n\t "})
+    assert response.status_code == 422
+
+
+def test_oversized_text_is_rejected_before_inference():
+    response = client.post("/predict/sentiment", json={"text": "x" * 10_001})
+    assert response.status_code == 422
+
+
+def test_outer_whitespace_is_normalized():
+    with patch("app.main.predict_sentiment", return_value="Positive") as predict:
+        response = client.post(
+            "/predict/sentiment",
+            json={"text": "  A valid review  "},
+        )
+
+    assert response.status_code == 200
+    assert response.json()["input"] == "A valid review"
+    predict.assert_called_once_with("A valid review")
+
+
 def test_missing_model_does_not_expose_server_path():
     with patch("app.main.predict_sentiment", side_effect=FileNotFoundError("/private/server/path/model.joblib")):
         response = client.post(
