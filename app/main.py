@@ -1,6 +1,8 @@
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
 from src.predict import predict_sentiment, predict_spam
+
 
 app = FastAPI(
     title="NLP Intelligence Platform API",
@@ -10,7 +12,17 @@ app = FastAPI(
 
 
 class PredictionRequest(BaseModel):
-    text: str = Field(..., min_length=1, description="Text to analyze")
+    # Keep request size bounded before it reaches vectorization/model inference.
+    text: str = Field(..., min_length=1, max_length=10_000, description="Text to analyze")
+
+    @field_validator("text")
+    @classmethod
+    def text_must_not_be_blank(cls, value: str) -> str:
+        # Reject whitespace-only requests and normalize outer whitespace.
+        value = value.strip()
+        if not value:
+            raise ValueError("Text must not be blank.")
+        return value
 
 
 @app.get("/health")
