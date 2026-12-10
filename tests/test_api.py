@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -68,3 +69,22 @@ def test_missing_model_does_not_expose_server_path():
     assert response.status_code == 500
     assert response.json()["detail"] == "Required model artifacts are unavailable."
     assert "/private/server/path" not in response.text
+
+
+@pytest.mark.parametrize(
+    ("endpoint", "predictor"),
+    [
+        ("/predict/sentiment", "app.main.predict_sentiment"),
+        ("/predict/spam", "app.main.predict_spam"),
+    ],
+)
+def test_unexpected_prediction_failure_returns_safe_error(endpoint, predictor):
+    sensitive_error = "database password=do-not-leak /private/model/path"
+
+    with patch(predictor, side_effect=RuntimeError(sensitive_error)):
+        response = client.post(endpoint, json={"text": "A valid input"})
+
+    assert response.status_code == 500
+    assert response.json()["detail"] == "Prediction service failed."
+    assert sensitive_error not in response.text
+    assert "/private/model/path" not in response.text
