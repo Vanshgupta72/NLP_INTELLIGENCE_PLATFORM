@@ -1,8 +1,12 @@
+import logging
+
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
 from src.predict import predict_sentiment, predict_spam
 
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title="NLP Intelligence Platform API",
@@ -42,6 +46,13 @@ def sentiment_prediction(request: PredictionRequest):
             status_code=500,
             detail="Required model artifacts are unavailable.",
         ) from exc
+    except Exception as exc:
+        # Keep internal model/runtime details in server logs, not API responses.
+        logger.exception("Sentiment prediction failed.")
+        raise HTTPException(
+            status_code=500,
+            detail="Prediction service failed.",
+        ) from exc
 
 
 @app.post("/predict/spam")
@@ -55,4 +66,11 @@ def spam_prediction(request: PredictionRequest):
         raise HTTPException(
             status_code=500,
             detail="Required model artifacts are unavailable.",
+        ) from exc
+    except Exception as exc:
+        # Keep internal model/runtime details in server logs, not API responses.
+        logger.exception("Spam prediction failed.")
+        raise HTTPException(
+            status_code=500,
+            detail="Prediction service failed.",
         ) from exc
