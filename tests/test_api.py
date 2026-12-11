@@ -1,3 +1,4 @@
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -12,6 +13,33 @@ def test_health_endpoint():
     response = client.get("/health")
     assert response.status_code == 200
     assert response.json()["status"] == "healthy"
+
+
+def test_readiness_endpoint_when_all_artifacts_exist():
+    with (
+        patch("app.main.SENTIMENT_MODEL_PATH", Path(__file__)),
+        patch("app.main.SENTIMENT_VECTORIZER_PATH", Path(__file__)),
+        patch("app.main.SPAM_MODEL_PATH", Path(__file__)),
+        patch("app.main.SPAM_VECTORIZER_PATH", Path(__file__)),
+    ):
+        response = client.get("/ready")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "ready"
+
+
+def test_readiness_endpoint_returns_503_when_an_artifact_is_missing():
+    with (
+        patch("app.main.SENTIMENT_MODEL_PATH", Path("/missing/sentiment-model.joblib")),
+        patch("app.main.SENTIMENT_VECTORIZER_PATH", Path(__file__)),
+        patch("app.main.SPAM_MODEL_PATH", Path(__file__)),
+        patch("app.main.SPAM_VECTORIZER_PATH", Path(__file__)),
+    ):
+        response = client.get("/ready")
+
+    assert response.status_code == 503
+    assert response.json()["detail"] == "Required model artifacts are unavailable."
+    assert "/missing/" not in response.text
 
 
 def test_sentiment_endpoint():
