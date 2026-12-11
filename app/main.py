@@ -3,7 +3,14 @@ import logging
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
-from src.predict import predict_sentiment, predict_spam
+from src.predict import (
+    SENTIMENT_MODEL_PATH,
+    SENTIMENT_VECTORIZER_PATH,
+    SPAM_MODEL_PATH,
+    SPAM_VECTORIZER_PATH,
+    predict_sentiment,
+    predict_spam,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -31,7 +38,33 @@ class PredictionRequest(BaseModel):
 
 @app.get("/health")
 def health_check():
+    """Liveness probe: confirms that the API process is responding."""
     return {"status": "healthy", "service": "NLP Intelligence Platform"}
+
+
+@app.get("/ready")
+def readiness_check():
+    """Readiness probe: verify that all model and vectorizer files are present."""
+    required_artifacts = {
+        "sentiment_model": SENTIMENT_MODEL_PATH,
+        "sentiment_vectorizer": SENTIMENT_VECTORIZER_PATH,
+        "spam_model": SPAM_MODEL_PATH,
+        "spam_vectorizer": SPAM_VECTORIZER_PATH,
+    }
+    missing = [
+        artifact_name
+        for artifact_name, artifact_path in required_artifacts.items()
+        if not artifact_path.is_file()
+    ]
+
+    if missing:
+        logger.error("Model readiness check failed; missing artifacts: %s", missing)
+        raise HTTPException(
+            status_code=503,
+            detail="Required model artifacts are unavailable.",
+        )
+
+    return {"status": "ready", "service": "NLP Intelligence Platform"}
 
 
 @app.post("/predict/sentiment")
