@@ -20,7 +20,8 @@ A Python-based NLP project that combines **sentiment classification**, **SMS spa
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| GET | `/health` | Basic service health response |
+| GET | `/health` | Liveness: confirms the API process responds |
+| GET | `/ready` | Readiness: verifies all required model/vectorizer files exist |
 | POST | `/predict/sentiment` | Predict sentiment from text |
 | POST | `/predict/spam` | Classify a message as spam or ham |
 
@@ -140,7 +141,10 @@ python -m uvicorn app.main:app --reload
 Then open:
 - Swagger UI: http://127.0.0.1:8000/docs
 - ReDoc: http://127.0.0.1:8000/redoc
-- Health endpoint: http://127.0.0.1:8000/health
+- Liveness: http://127.0.0.1:8000/health
+- Readiness: http://127.0.0.1:8000/ready
+
+Use `/health` for process liveness and `/ready` as a deployment readiness probe. Readiness checks that all four model/vectorizer artifacts exist; it does not load or validate their internal serialized contents.
 
 ## Run tests
 
@@ -155,7 +159,7 @@ The GitHub Actions workflow installs dependencies, downloads the NLTK resources,
 - Request text is bounded and whitespace-only input is rejected before inference.
 - Missing model artifacts produce a generic API error rather than exposing server filesystem paths.
 - Joblib files use Python deserialization. Only load artifacts from trusted sources; untrusted serialized files can execute code.
-- The health endpoint confirms that the API process responds; it does not perform a full model-readiness or dependency check.
+- The liveness endpoint confirms that the API process responds; the readiness endpoint checks required artifact file presence.
 - Passing automated tests does not establish production readiness, model fairness, or real-world accuracy.
 
 ## Current scope and limitations
